@@ -1,0 +1,90 @@
+ASIAN SWEEP + FIBONACCI RETRACEMENT -- BACKTEST REPORT
+============================================================
+Data: BTC/USDT, 15m primary resolution (resampled to 1h/4h), 2024-05-30 08:00:00+00:00 -> 2026-07-06 07:45:00+00:00 (766 days)
+
+Best parameter set selected (min 30 trades, ranked by avg R):
+  sweep threshold: 0.05%   reclaim window N: 3
+  target mode: asian_range   bias filter (4h EMA200): True
+  swing window K=5, entry window M=5, stop buffer=0.05%
+
+--- Performance ---
+  total_trades: 393
+  win_rate: 0.13486005089058525
+  avg_win_r: 5.193966014873476
+  avg_loss_r: -1.0
+  avg_r: -0.1646814280196077
+  total_return_pct: -70.03264838734891
+  max_drawdown_pct: -78.81874469103552
+  sharpe_ratio: -0.9682772554960896
+
+--- Monte Carlo: order shuffle (path/drawdown risk) ---
+  Final return is order-invariant: True (expected -- compounding fixed % returns is commutative; only the PATH changes)
+  Max drawdown across 2000 reorderings: mean=-77.0%, worst=-89.4%, best=-69.6%  (actual observed max DD: -78.8%)
+
+--- Monte Carlo: bootstrap resample of realized trades (5000 draws) ---
+  Observed mean R: -0.1647
+  P(bootstrapped mean R <= 0) = 0.9140  (this is effectively the p-value that the edge is real vs zero)
+
+--- Monte Carlo: fair-game null (same R:R structure, no-edge win probability) ---
+  P(fair-game total return >= observed) = 0.9076
+  P(fair-game mean R >= observed mean R) = 0.9038
+  (low p-value = strategy beats a coin-flip trader using the same risk:reward structure more often than chance would predict)
+
+--- Buy & Hold comparison ---
+  Buy & hold return over same window: -6.1%
+  Strategy total return: -70.0%
+  P(bootstrapped strategy return > buy&hold) = 0.0472
+
+--- Overfitting / robustness scan across all 54 grid cells ---
+
+Sensitivity of avg_r to `threshold_pct`:
+                   mean       std       min       max
+threshold_pct                                        
+0.05          -0.327853  0.063933 -0.425676 -0.164681
+0.10          -0.350578  0.065146 -0.434505 -0.167852
+0.20          -0.349796  0.047652 -0.438596 -0.267958
+
+Sensitivity of avg_r to `reclaim_n`:
+               mean       std       min       max
+reclaim_n                                        
+1         -0.392519  0.038439 -0.438596 -0.299190
+2         -0.344377  0.035702 -0.393548 -0.267958
+3         -0.291330  0.052701 -0.381643 -0.164681
+
+Sensitivity of avg_r to `target_mode`:
+                 mean       std       min       max
+target_mode                                        
+R2          -0.358150  0.048621 -0.434505 -0.276062
+R3          -0.359817  0.048955 -0.438596 -0.275591
+asian_range -0.310259  0.067207 -0.406893 -0.164681
+
+Sensitivity of avg_r to `bias_filter`:
+                 mean       std       min       max
+bias_filter                                        
+False       -0.338560  0.046994 -0.427815 -0.267958
+True        -0.346924  0.070128 -0.438596 -0.164681
+
+Overall avg_r across all 54 cells: std=0.059, range=[-0.439, -0.165]
+
+--- LIMITATIONS (read this before trusting any of the above) ---
+
+  1. Sample size: the winning combo produced 393 trades over
+     766 days. Standard rule of thumb wants several hundred trades
+     before Sharpe/win-rate estimates stabilize; treat anything under ~100 as a
+     rough sketch of behavior, not a reliable expectancy estimate.
+  2. Multiple comparisons: 54 parameter combinations were tested and the best
+     one by avg_r was hand-picked. Even with zero real edge, picking the max of
+     54 noisy estimates is expected to look better than the population average
+     purely by chance ("selection bias" / data snooping). The fair-game p-value
+     above is computed only for the SELECTED combo -- it does not correct for
+     having searched 54 combos to find it. A stricter read would apply a
+     Bonferroni-style correction (divide the significance threshold by 54).
+  3. See the sensitivity table above: if avg_r swings wildly between adjacent
+     threshold/N values, that is a direct sign the "best" cell is fragile
+     (curve-fit to this particular slice of history) rather than a stable edge.
+  4. This backtest assumes fills exactly at the fib zone midpoint and exact
+     stop/target prices with no slippage, fees, or funding costs -- all of
+     which would make real trading results worse than shown here.
+  5. Single symbol, single exchange (Binance spot), single ~2-year regime.
+     No out-of-sample / walk-forward validation was performed here -- the
+     entire history was used for both parameter selection and evaluation.
